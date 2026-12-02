@@ -1,0 +1,6 @@
+.build/
+.swiftpm/
+*.app/
+_CodeSignature/
+ZscalerCheckinator
+.DS_Store
