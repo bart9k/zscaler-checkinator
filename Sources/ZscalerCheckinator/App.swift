@@ -42,7 +42,12 @@ struct ZscalerCheckinatorApp: App {
 
         Appka běží na pozadí bez ikony v Docku a startuje automaticky při přihlášení (LaunchAgent io.github.bart9k.zscalercheckinator).
 
-        Zdrojový kód: ~/DEV/ZscalerCheckinator
+        Přesun ikony v liště:
+        Podrž ⌘ (Cmd) a ikonu přetáhni na jinou pozici v menu bar liště, třeba hned vedle baterky.
+
+        Vytvořeno pomocí Claude. Používání na vlastní odpovědnost.
+
+        https://github.com/bart9k/zscaler-checkinator
         """
         alert.addButton(withTitle: "OK")
         NSApp.activate(ignoringOtherApps: true)
