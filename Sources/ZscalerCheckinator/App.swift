@@ -28,7 +28,8 @@ struct ZscalerCheckinatorApp: App {
     private func showAbout() {
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = "ZscalerCheckinator"
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        alert.messageText = "ZscalerCheckinator \(version)"
         alert.informativeText = """
         Co to dělá:
         Hlídá, jestli na tomhle Macu běží Zscaler, a ukazuje to barevnou ikonou v menu bar liště.
