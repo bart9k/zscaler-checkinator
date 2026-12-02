@@ -46,12 +46,36 @@ struct ZscalerCheckinatorApp: App {
         Podrž ⌘ (Cmd) a ikonu přetáhni na jinou pozici v menu bar liště, třeba hned vedle baterky.
 
         Vytvořeno pomocí Claude. Používání na vlastní odpovědnost.
-
-        https://github.com/bart9k/zscaler-checkinator
         """
         alert.addButton(withTitle: "OK")
+        alert.accessoryView = makeLinkView(
+            title: "github.com/bart9k/zscaler-checkinator",
+            url: "https://github.com/bart9k/zscaler-checkinator"
+        )
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
+    }
+
+    private func makeLinkView(title: String, url: String) -> NSTextView {
+        let attributed = NSMutableAttributedString(string: title)
+        let range = NSRange(location: 0, length: attributed.length)
+        attributed.addAttributes([
+            .link: url,
+            .font: NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        ], range: range)
+
+        let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 340, height: 18))
+        textView.isEditable = false
+        textView.isSelectable = true
+        textView.drawsBackground = false
+        textView.textContainerInset = .zero
+        textView.textContainer?.lineFragmentPadding = 0
+        textView.linkTextAttributes = [
+            .foregroundColor: NSColor.linkColor,
+            .underlineStyle: NSUnderlineStyle.single.rawValue
+        ]
+        textView.textStorage?.setAttributedString(attributed)
+        return textView
     }
 }
 

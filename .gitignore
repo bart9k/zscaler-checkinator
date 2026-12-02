@@ -3,4 +3,5 @@
 *.app/
 _CodeSignature/
 /ZscalerCheckinator
+icon/AppIcon.iconset/
 .DS_Store
