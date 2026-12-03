@@ -6,14 +6,35 @@ macOS menu bar appka, která hlídá, jestli na tvém Macu běží Zscaler.
 
 Ukazuje barevný čtverec s "Z" v menu bar liště:
 
-- 🟥 **Červený** = Zscaler běží (jsi "sledovaný")
+- 🟥 **Červený** = Zscaler běží a interní web je dostupný → provoz je tunelovaný
+- 🟨 **Žlutý** = Zscaler běží, ale interní web NENÍ dostupný → nejisté
 - 🟩 **Zelený** = Zscaler neběží
+
+Po kliknutí na ikonu uvidíš i rozpad jednotlivých komponent:
+
+- Zscaler (tray), ZscalerService, ZscalerTunnel — 🟢 běží / 🔴 neběží
+- Dostupnost interního webu — ✅ / ❌
 
 ## Jak to dělá
 
 Každých 5 sekund kontroluje, jestli běží proces appky Zscaler (bundle identifier
-`com.zscaler.zscaler`). Nic jiného se nekontroluje — appka neví, jestli je síťový
-tunel skutečně aktivní, jen jestli samotná appka Zscaler běží.
+`com.zscaler.zscaler`) a jeho pozaďové komponenty `ZscalerService` a `ZscalerTunnel`.
+Každých 15 sekund navíc zkusí HTTPS HEAD dotaz na interní web — pokud odpoví,
+provoz skutečně jde přes tunel (samotný běžící proces appky to nezaručuje, protože
+launchd ho stejně hned restartuje, i po Quit).
+
+## Konfigurace
+
+Appka čte adresu testovaného interního webu z lokálního souboru, který **není
+v gitu** (obsahuje informaci o vnitřní infrastruktuře):
+
+```bash
+mkdir -p ~/.config/zscalercheckinator
+cp config.example.json ~/.config/zscalercheckinator/config.json
+# pak uprav webCheckURL na svoji interní adresu
+```
+
+Formát viz [config.example.json](config.example.json).
 
 ## Build
 

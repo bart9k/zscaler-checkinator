@@ -11,7 +11,13 @@ struct ZscalerCheckinatorApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            Text(monitor.isRunning ? "Běží" : "Neběží")
+            Text(summaryText)
+            Divider()
+            Text("Zscaler (tray) \(dot(monitor.trayRunning))")
+            Text("ZscalerService \(dot(monitor.serviceRunning))")
+            Text("ZscalerTunnel \(dot(monitor.tunnelRunning))")
+            Divider()
+            Text("Web (\(monitor.webCheckHost)) \(check(monitor.webReachable))")
             Divider()
             Button("O appce") {
                 showAbout()
@@ -21,9 +27,20 @@ struct ZscalerCheckinatorApp: App {
                 NSApplication.shared.terminate(nil)
             }
         } label: {
-            Image(nsImage: monitor.isRunning ? StatusIcons.red : StatusIcons.green)
+            Image(nsImage: StatusIcons.icon(for: monitor.state))
         }
     }
+
+    private var summaryText: String {
+        switch monitor.state {
+        case .watching: return "Běží a sleduje"
+        case .notWatching: return "Běží, nesleduje"
+        case .notRunning: return "Neběží"
+        }
+    }
+
+    private func dot(_ running: Bool) -> String { running ? "🟢" : "🔴" }
+    private func check(_ ok: Bool) -> String { ok ? "✅" : "❌" }
 
     private func showAbout() {
         let alert = NSAlert()
@@ -32,14 +49,17 @@ struct ZscalerCheckinatorApp: App {
         alert.messageText = "ZscalerCheckinator \(version)"
         alert.informativeText = """
         Co to dělá:
-        Hlídá, jestli na tomhle Macu běží Zscaler, a ukazuje to barevnou ikonou v menu bar liště.
+        Hlídá, jestli na tomhle Macu běží Zscaler a jestli skutečně tuneluje provoz, a ukazuje to barevnou ikonou v menu bar liště.
 
         Jak to dělá:
-        Každých 5 sekund se zkontroluje, jestli běží proces appky Zscaler (bundle identifier com.zscaler.zscaler, cesta /Applications/Zscaler/Zscaler.app). Nic jiného se nekontroluje – appka neví, jestli je síťový tunel skutečně aktivní, jen jestli samotná appka Zscaler běží.
+        Každých 5 sekund se zkontroluje, jestli běží proces appky Zscaler (tray) a jeho pozaďové komponenty (ZscalerService, ZscalerTunnel). Každých 15 sekund appka navíc zkusí HTTPS dotaz na interní web (adresa se čte z lokálního configu ~/.config/zscalercheckinator/config.json, který NENÍ v gitu) – pokud web odpoví, provoz jde přes tunel.
 
         Co znamená ikona:
-        • Červený čtverec = Zscaler běží (jsi "sledovaný")
-        • Zelený čtverec = Zscaler neběží
+        • Červený čtverec = Zscaler běží a web je dostupný → sleduje tě
+        • Žlutý čtverec = Zscaler běží, ale web NENÍ dostupný → neví se jistě / nesleduje
+        • Zelený čtverec = Zscaler neběží → nesleduje
+
+        Po kliknutí na ikonu uvidíš i rozpad jednotlivých komponent (🟢 běží / 🔴 neběží) a dostupnost webu (✅/❌).
 
         Appka běží na pozadí bez ikony v Docku a startuje automaticky při přihlášení (LaunchAgent io.github.bart9k.zscalercheckinator).
 
@@ -82,7 +102,16 @@ struct ZscalerCheckinatorApp: App {
 
 private enum StatusIcons {
     static let red = makeIcon(color: .systemRed)
+    static let yellow = makeIcon(color: .systemYellow)
     static let green = makeIcon(color: .systemGreen)
+
+    static func icon(for state: WatchState) -> NSImage {
+        switch state {
+        case .watching: return red
+        case .notWatching: return yellow
+        case .notRunning: return green
+        }
+    }
 
     static func makeIcon(color: NSColor) -> NSImage {
         let size = NSSize(width: 18, height: 18)
@@ -110,26 +139,5 @@ private enum StatusIcons {
         }
         image.isTemplate = false
         return image
-    }
-}
-
-final class ZscalerMonitor: ObservableObject {
-    @Published private(set) var isRunning: Bool = false
-
-    private var timer: Timer?
-    private let bundleIdentifier = "com.zscaler.zscaler"
-
-    init() {
-        checkStatus()
-        timer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
-            self?.checkStatus()
-        }
-    }
-
-    private func checkStatus() {
-        let running = !NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).isEmpty
-        if running != isRunning {
-            isRunning = running
-        }
     }
 }
