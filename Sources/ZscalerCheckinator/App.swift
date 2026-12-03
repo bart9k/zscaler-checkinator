@@ -8,6 +8,18 @@ struct ZscalerCheckinatorApp: App {
     @Environment(\.openWindow) private var openWindow
 
     init() {
+        // Skipped for the detached replacement AutostartManager spawns right
+        // before unregistering autostart (see relaunchDetached()) — at that
+        // moment the old instance is still briefly alive.
+        let skipSingleInstanceCheck = ProcessInfo.processInfo.environment["ZC_SKIP_SINGLE_INSTANCE"] == "1"
+        if !skipSingleInstanceCheck, let bundleID = Bundle.main.bundleIdentifier {
+            let others = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+                .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
+            if !others.isEmpty {
+                exit(0)
+            }
+        }
+
         NSApplication.shared.setActivationPolicy(.accessory)
         let store = ConfigStore()
         _configStore = StateObject(wrappedValue: store)
@@ -16,13 +28,17 @@ struct ZscalerCheckinatorApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            Text(summaryText)
+            infoRow(summaryText)
             Divider()
-            Text("\(dot(monitor.trayRunning)) Zscaler (tray)")
-            Text("\(dot(monitor.serviceRunning)) ZscalerService")
-            Text("\(dot(monitor.tunnelRunning)) ZscalerTunnel")
+            infoRow("\(dot(monitor.trayRunning)) Zscaler (tray)")
+            infoRow("\(dot(monitor.serviceRunning)) ZscalerService")
+            infoRow("\(dot(monitor.tunnelProcessRunning)) ZscalerTunnel (proces)")
+            infoRow("\(check(monitor.tunnelLogActive)) Tunel aktivní (log)")
             Divider()
-            Text("\(check(monitor.webReachable)) Web (\(monitor.webCheckHost))")
+            infoRow("\(check(monitor.webReachable)) Web (\(monitor.webCheckHost))")
+            if let note = monitor.internalNetworkNote {
+                infoRow(note)
+            }
             Divider()
             Button("Nastavení…") {
                 NSApp.activate(ignoringOtherApps: true)
@@ -61,6 +77,12 @@ struct ZscalerCheckinatorApp: App {
 
     private func dot(_ running: Bool) -> String { running ? "🟢" : "🔴" }
     private func check(_ ok: Bool) -> String { ok ? "✅" : "❌" }
+
+    // Plain Text() rows render dimmed/gray in MenuBarExtra (AppKit treats
+    // non-actionable items as disabled). A no-op Button keeps full contrast.
+    private func infoRow(_ text: String) -> some View {
+        Button(text) {}
+    }
 }
 
 enum StatusIcons {

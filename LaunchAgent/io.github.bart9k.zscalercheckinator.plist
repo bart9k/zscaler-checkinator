@@ -4,10 +4,8 @@
 <dict>
     <key>Label</key>
     <string>io.github.bart9k.zscalercheckinator</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>/Users/bart/DEV/ZscalerCheckinator/ZscalerCheckinator.app/Contents/MacOS/ZscalerCheckinator</string>
-    </array>
+    <key>BundleProgram</key>
+    <string>Contents/MacOS/ZscalerCheckinator</string>
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>

@@ -27,14 +27,14 @@ struct AboutView: View {
 
                 section("Stavy ikony") {
                     VStack(alignment: .leading, spacing: 6) {
-                        stateRow(.red, "Zscaler běží a web je dostupný → sleduje tě")
-                        stateRow(.yellow, "Zscaler běží, web NENÍ dostupný → nejisté")
+                        stateRow(.red, "Zscaler běží a tunel je potvrzeně aktivní → sleduje tě")
+                        stateRow(.yellow, "Zscaler běží, ale tunel NENÍ potvrzeně aktivní → nejisté")
                         stateRow(.green, "Zscaler neběží → nesleduje")
                     }
                 }
 
                 section("Jak to dělá") {
-                    Text("Každých 5 sekund kontroluje proces appky Zscaler (tray) a jeho pozaďové komponenty (ZscalerService, ZscalerTunnel). Každých 15 sekund navíc zkouší HTTPS dotaz na interní web – pokud odpoví, provoz jde přes tunel. Po kliknutí na ikonu uvidíš rozpad všech komponent jednotlivě.")
+                    Text("Každých 5 sekund kontroluje proces appky Zscaler (tray), jeho pozaďové komponenty (ZscalerService, ZscalerTunnel) a vlastní servisní log Zscaleru, kde si ověří, jestli je tunel skutečně aktivní – podle toho se řídí barva ikony. Každých 15 sekund navíc zkouší HTTPS dotaz na interní web jako doplňkovou informaci. Pokud je web dostupný, ale tunel potvrzeně aktivní není, appka tě upozorní, že jsi na interní síti jinou cestou (kabel, firemní WiFi) – ne přes Zscaler. Po kliknutí na ikonu uvidíš rozpad všech komponent jednotlivě.")
                 }
 
                 section("Nastavení") {
