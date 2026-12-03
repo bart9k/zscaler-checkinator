@@ -19,20 +19,25 @@ final class ZscalerMonitor: ObservableObject {
     }
 
     var webCheckHost: String {
-        URL(string: config.webCheckURL)?.host ?? "web"
+        URL(string: configStore.webCheckURL)?.host ?? "web"
     }
 
-    private let config = ConfigLoader.load()
+    private let configStore: ConfigStore
     private let trayBundleIdentifier = "com.zscaler.zscaler"
     private var tick = 0
     private var timer: Timer?
 
-    init() {
-        checkProcesses()
-        checkWeb()
+    init(configStore: ConfigStore) {
+        self.configStore = configStore
+        recheckNow()
         timer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
             self?.tickCheck()
         }
+    }
+
+    func recheckNow() {
+        checkProcesses()
+        checkWeb()
     }
 
     private func tickCheck() {
@@ -54,7 +59,7 @@ final class ZscalerMonitor: ObservableObject {
     }
 
     private func checkWeb() {
-        guard let url = URL(string: config.webCheckURL) else {
+        guard let url = URL(string: configStore.webCheckURL) else {
             webReachable = false
             return
         }

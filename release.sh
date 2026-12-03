@@ -22,11 +22,10 @@ cp ZscalerCheckinator "dist/ZscalerCheckinator"
 git tag -a "$TAG" -m "$TAG"
 git push origin "$TAG"
 
-gh release create "$TAG" \
-    "dist/ZscalerCheckinator-${VERSION}-macOS.zip" \
-    "dist/ZscalerCheckinator" \
-    --title "$TAG" \
-    --notes "$(cat <<EOF
+NOTES_FILE=$(mktemp)
+trap 'rm -f "$NOTES_FILE"' EXIT
+
+cat > "$NOTES_FILE" <<EOF
 ## Stažení
 
 - **ZscalerCheckinator-${VERSION}-macOS.zip** – appka (\`.app\`), rozzipuj a spusť
@@ -34,6 +33,12 @@ gh release create "$TAG" \
 
 Jen Apple Silicon (arm64). Appka je ad-hoc podepsaná, ne notarizovaná – při prvním spuštění pravým klikem → Open → Open Anyway (Gatekeeper varování).
 EOF
-)"
+
+gh release create "$TAG" \
+    "dist/ZscalerCheckinator-${VERSION}-macOS.zip" \
+    "dist/ZscalerCheckinator" \
+    --title "$TAG" \
+    --notes-file "$NOTES_FILE" \
+    < /dev/null
 
 echo "Released $TAG: https://github.com/bart9k/zscaler-checkinator/releases/tag/${TAG}"
