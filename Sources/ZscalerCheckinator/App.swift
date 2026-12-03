@@ -25,9 +25,11 @@ struct ZscalerCheckinatorApp: App {
             Text("\(check(monitor.webReachable)) Web (\(monitor.webCheckHost))")
             Divider()
             Button("Nastavení…") {
+                NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: "settings")
             }
             Button("O appce") {
+                NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: "about")
             }
             Divider()
