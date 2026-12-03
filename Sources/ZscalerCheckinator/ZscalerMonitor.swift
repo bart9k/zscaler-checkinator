@@ -2,9 +2,11 @@ import AppKit
 import Foundation
 
 enum WatchState {
-    case watching      // tray running + tunnel confirmed active (per Zscaler's own log)
-    case notWatching   // tray running + tunnel NOT confirmed active
-    case notRunning    // tray not running at all
+    case watching      // tunnel confirmed active (per Zscaler's own log)
+    case notWatching   // tunnel NOT confirmed, nothing reachable either way, but Zscaler
+                        // is trying (some component running) — worth a caution
+    case notRunning    // either reachable some other way (fine — on trusted network
+                        // regardless of tunnel), or nothing is running/reachable at all
 }
 
 final class ZscalerMonitor: ObservableObject {
@@ -14,21 +16,33 @@ final class ZscalerMonitor: ObservableObject {
     @Published private(set) var tunnelLogActive = false
     @Published private(set) var webReachable = false
 
+    /// Tray running/not-running is just a diagnostic sub-item — Zscaler's own
+    /// tunnel (service + tunnel process + its log) can stay up after the tray
+    /// UI is quit, so the main status must follow the tunnel, not the tray.
+    private var anyZscalerComponentRunning: Bool {
+        trayRunning || serviceRunning || tunnelProcessRunning
+    }
+
     var state: WatchState {
-        if !trayRunning { return .notRunning }
-        return tunnelLogActive ? .watching : .notWatching
+        if tunnelLogActive { return .watching }
+        // Reaching the internal web at all means you're already on trusted
+        // infrastructure (cable or corporate WiFi) — the tunnel is moot then,
+        // so that's fine (green). Yellow is reserved for when Zscaler is
+        // trying (some component running) but you have no access at all.
+        if webReachable { return .notRunning }
+        return anyZscalerComponentRunning ? .notWatching : .notRunning
     }
 
     /// True when the internal web is reachable despite the tunnel not being confirmed
     /// active — i.e. access is coming from somewhere other than Zscaler (LAN, WiFi, ...).
     var isOnInternalNetwork: Bool {
-        webReachable && !(trayRunning && tunnelLogActive)
+        webReachable && !tunnelLogActive
     }
 
     /// Human-readable explanation shown alongside `isOnInternalNetwork`, or nil when not applicable.
     var internalNetworkNote: String? {
         guard isOnInternalNetwork else { return nil }
-        if !trayRunning {
+        if !anyZscalerComponentRunning {
             return "📶 Jsi na interní síti (Zscaler neběží, přístup jde jinak)"
         } else {
             return "📶 Jsi na interní síti (tunel neběží, přístup jde jinak)"
@@ -72,10 +86,18 @@ final class ZscalerMonitor: ObservableObject {
         let tunnelProcess = Self.isProcessRunning(name: "ZscalerTunnel")
         let tunnelLog = tunnelActivePerLog()
 
-        if tray != trayRunning { trayRunning = tray }
-        if service != serviceRunning { serviceRunning = service }
-        if tunnelProcess != tunnelProcessRunning { tunnelProcessRunning = tunnelProcess }
-        if tunnelLog != tunnelLogActive { tunnelLogActive = tunnelLog }
+        var changed = false
+        if tray != trayRunning { trayRunning = tray; changed = true }
+        if service != serviceRunning { serviceRunning = service; changed = true }
+        if tunnelProcess != tunnelProcessRunning { tunnelProcessRunning = tunnelProcess; changed = true }
+        if tunnelLog != tunnelLogActive { tunnelLogActive = tunnelLog; changed = true }
+
+        // The periodic web check only runs every 15s, which can leave a stale
+        // (e.g. still "reachable") reading on screen right after a Zscaler
+        // state change — refresh it immediately instead of waiting.
+        if changed {
+            checkWeb()
+        }
     }
 
     private func checkWeb() {
