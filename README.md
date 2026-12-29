@@ -64,3 +64,7 @@ Funguje i s ad-hoc podpisem, žádný vývojářský certifikát není potřeba.
 
 Appka je podepsaná jen ad-hoc a není notarizovaná. Při prvním spuštění je
 potřeba pravým klikem → **Open** → **Open Anyway** (Gatekeeper varování).
+
+## Licence
+
+[MIT](LICENSE)
