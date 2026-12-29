@@ -8,9 +8,8 @@ struct ZscalerCheckinatorApp: App {
     @Environment(\.openWindow) private var openWindow
 
     init() {
-        // Skipped for the detached replacement AutostartManager spawns right
-        // before unregistering autostart (see relaunchDetached()) — at that
-        // moment the old instance is still briefly alive.
+        // Skipped for the replacement AutostartManager spawns on restart (see
+        // relaunchDetached()) — the old instance is still briefly alive then.
         let skipSingleInstanceCheck = ProcessInfo.processInfo.environment["ZC_SKIP_SINGLE_INSTANCE"] == "1"
         if !skipSingleInstanceCheck, let bundleID = Bundle.main.bundleIdentifier {
             let others = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
@@ -19,6 +18,8 @@ struct ZscalerCheckinatorApp: App {
                 exit(0)
             }
         }
+
+        AutostartManager.migrateLegacyAgent()
 
         NSApplication.shared.setActivationPolicy(.accessory)
         let store = ConfigStore()

@@ -58,18 +58,9 @@ Appka se registruje jako login item přes moderní `SMAppService` API (macOS 13+
 takže se v Login Items (System Settings → General) zobrazuje se správnou
 barevnou ikonkou, ne jako generický "exec".
 
-Poznámka: `SMAppService` funguje, jen pokud je appka podepsaná certifikátem
-s reálným Team Identifierem — ad-hoc podpis (`codesign --sign -`) launchd
-odmítne spustit (`spawn failed: EX_CONFIG`). Na to stačí i volný (nezaplacený)
-Apple Developer účet: `./build.sh` si automaticky najde "Apple Development"
-certifikát v klíčence (vytvoří ho Xcode po přihlášení Apple ID v
-Xcode → Settings → Accounts) a podepíše appku jím. Pokud žádný takový
-certifikát nenajde, spadne zpět na ad-hoc podpis a appka funguje dál, jen bez
-autostartu. Development certifikát má platnost ~1 rok, po expiraci je potřeba
-appku přebuildovat s novým.
+Funguje i s ad-hoc podpisem, žádný vývojářský certifikát není potřeba.
 
 ## Poznámka
 
-Appka není notarizovaná (ani s Apple Development certifikátem, ten notarizaci
-neumožňuje — na to je potřeba placený Developer ID). Při prvním spuštění je
+Appka je podepsaná jen ad-hoc a není notarizovaná. Při prvním spuštění je
 potřeba pravým klikem → **Open** → **Open Anyway** (Gatekeeper varování).

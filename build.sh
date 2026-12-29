@@ -12,17 +12,21 @@ cp Info.plist "$APP/Contents/Info.plist"
 cp icon/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp LaunchAgent/io.github.bart9k.zscalercheckinator.plist "$APP/Contents/Library/LaunchAgents/"
 
-# SMAppService (autostart) needs a signature with a real Team Identifier —
-# ad-hoc signing ("-") makes launchd refuse to spawn the job (EX_CONFIG).
-# A free, unpaid Apple Developer account is enough: Xcode's "Apple
-# Development" certificate already carries a Team ID. Falls back to ad-hoc
-# if no such certificate is found (app still works, just without autostart).
-SIGN_IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | grep -m1 "Apple Development" | awk '{print $2}')
-SIGN_IDENTITY="${SIGN_IDENTITY:--}"
-codesign --force --deep --sign "$SIGN_IDENTITY" "$APP"
+# Always ad-hoc: a developer certificate embeds its owner's name and e-mail
+# in the signature, and this app is distributed publicly.
+codesign --force --deep --sign - "$APP"
 
 # Standalone single-file binary for sharing (no .app bundle needed)
 cp .build/release/ZscalerCheckinator ./ZscalerCheckinator
-codesign --force --sign "$SIGN_IDENTITY" ./ZscalerCheckinator
+codesign --force --sign - ./ZscalerCheckinator
 
-echo "Built $APP and standalone ./ZscalerCheckinator (signed: $SIGN_IDENTITY)"
+# Fail if any certificate ended up in the output.
+for item in "$APP" ./ZscalerCheckinator; do
+    info=$(codesign -dvv "$item" 2>&1)
+    if grep -q '^Authority=' <<<"$info" || ! grep -q '^Signature=adhoc' <<<"$info"; then
+        echo "$item is not ad-hoc signed, refusing to continue." >&2
+        exit 1
+    fi
+done
+
+echo "Built $APP and standalone ./ZscalerCheckinator (ad-hoc signed)"

@@ -2,7 +2,26 @@ import AppKit
 import ServiceManagement
 
 enum AutostartManager {
-    private static let service = SMAppService.agent(plistName: "io.github.bart9k.zscalercheckinator.plist")
+    // A plain login item. Unlike SMAppService.agent, it doesn't need a
+    // signature with a Team Identifier, so the app can stay ad-hoc signed.
+    private static let service = SMAppService.mainApp
+
+    // Used up to 2.0.0. Its plist stays in the bundle so it can be unregistered.
+    private static let legacyAgent = SMAppService.agent(plistName: "io.github.bart9k.zscalercheckinator.plist")
+
+    /// Moves autostart from the old launch agent to the login item.
+    static func migrateLegacyAgent() {
+        let wasEnabled = legacyAgent.status == .enabled
+        guard wasEnabled || legacyAgent.status == .requiresApproval else { return }
+        do {
+            if wasEnabled, service.status != .enabled {
+                try service.register()
+            }
+            try legacyAgent.unregister()
+        } catch {
+            print("Autostart migration failed: \(error)")
+        }
+    }
 
     static var isEnabled: Bool {
         service.status == .enabled
@@ -28,11 +47,6 @@ enum AutostartManager {
                     try service.register()
                 }
             } else {
-                // This app is normally launched BY the very launchd job we're
-                // about to unregister, so unregister() kills this process
-                // immediately afterwards. Spawn a detached, independent copy
-                // first so the app keeps running instead of appearing to crash.
-                relaunchDetached()
                 try service.unregister()
             }
             return true
@@ -56,11 +70,6 @@ enum AutostartManager {
     }
 
     private static func relaunchDetached() {
-        // launchd kills the job's whole process group when the job is torn
-        // down, so a plain fork/exec (same group) would die right along with
-        // it. NSWorkspace launches through Launch Services, which always
-        // starts the app in its own fresh process group/session — the same
-        // way Finder or `open` would — so it survives the teardown.
         let config = NSWorkspace.OpenConfiguration()
         config.createsNewApplicationInstance = true
         config.environment = ["ZC_SKIP_SINGLE_INSTANCE": "1"]
